@@ -33,6 +33,17 @@ export async function SiteFooter() {
         <Link href="/mentions-legales" className="mt-4 inline-block text-xs text-ink-light/70 underline">
           Mentions légales &amp; confidentialité
         </Link>
+        <p className="mt-2 text-xs text-ink-light/70">
+          Made by{" "}
+          <a
+            href="https://octoberstudio.agency/"
+            target="_blank"
+            rel="noopener"
+            className="underline underline-offset-2 transition hover:text-ink"
+          >
+            October Studio
+          </a>
+        </p>
       </div>
     </footer>
   );
