@@ -154,6 +154,10 @@ export default async function LoyaltyCardPage({ params }: { params: { token: str
             <p className="mt-2 text-xs text-ink-light">
               Votre carte se met à jour toute seule à chaque tampon, avec une notification.
             </p>
+            <p className="mt-1 text-xs text-ink-light/80">
+              En l&apos;ajoutant, vous acceptez de recevoir sur cette carte des notifications de Claw lab
+              (tampons, récompenses, créneaux libérés). Vous pouvez les couper à tout moment dans Wallet.
+            </p>
           </div>
         )}
         <ul className="mt-4 space-y-2 text-sm text-ink-light">
@@ -192,9 +196,14 @@ export default async function LoyaltyCardPage({ params }: { params: { token: str
 
       <footer className="mt-8 text-center text-xs text-ink-light">
         <p>Claw lab, Blancaa Institut, Arlon</p>
-        <Link href="/fidelite" className="mt-2 inline-block underline">
-          Comment fonctionne la carte
-        </Link>
+        <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <Link href="/fidelite" className="underline">
+            Comment fonctionne la carte
+          </Link>
+          <Link href="/mentions-legales#fidelite" className="underline">
+            Conditions et confidentialité
+          </Link>
+        </div>
       </footer>
     </div>
   );

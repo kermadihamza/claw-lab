@@ -70,6 +70,11 @@ export default async function FidelitePage() {
             </Link>
             , votre carte est créée avec votre réservation.
           </p>
+          <p className="mt-3 text-center text-xs text-ink-light">
+            <Link href="/mentions-legales#fidelite" className="underline">
+              Conditions du programme et confidentialité
+            </Link>
+          </p>
         </>
       )}
     </div>
