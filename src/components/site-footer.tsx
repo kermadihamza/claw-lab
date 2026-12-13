@@ -30,9 +30,14 @@ export async function SiteFooter() {
         </div>
         <p className="mt-3">Blancaa Institut — {address}</p>
         <p className="mt-1">Paiement au salon.</p>
-        <Link href="/mentions-legales" className="mt-4 inline-block text-xs text-ink-light/70 underline">
-          Mentions légales &amp; confidentialité
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <Link href="/fidelite" className="text-ink-light underline">
+            Carte de fidélité
+          </Link>
+          <Link href="/mentions-legales" className="text-ink-light/70 underline">
+            Mentions légales &amp; confidentialité
+          </Link>
+        </div>
         <p className="mt-2 text-xs text-ink-light/70">
           Made by{" "}
           <a

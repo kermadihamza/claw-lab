@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatDateLong, formatTime, formatEUR } from "@/lib/format";
 import { InstagramIcon } from "@/components/instagram-icon";
+import { cardPublicPath, ensureCardForClient, getLoyaltyProgram } from "@/lib/loyalty";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -16,6 +17,29 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
   });
 
   if (!booking) notFound();
+
+  // Carte de fidélité créée (0 tampon) dès la réservation, pour donner son lien tout de suite.
+  // Jamais bloquant : en cas d'erreur, la confirmation s'affiche simplement sans le bloc fidélité.
+  let loyalty: { cardPath: string; stampsRequired: number; rewardLabel: string } | null = null;
+  if (booking.clientEmail) {
+    try {
+      const program = await getLoyaltyProgram();
+      if (program.active) {
+        const card = await ensureCardForClient({
+          name: booking.clientName,
+          email: booking.clientEmail,
+          phone: booking.clientPhone,
+        });
+        loyalty = {
+          cardPath: cardPublicPath(card.token),
+          stampsRequired: program.stampsRequired,
+          rewardLabel: program.rewardLabel,
+        };
+      }
+    } catch (err) {
+      console.error("Carte de fidélité non créée:", err);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6 sm:py-20">
@@ -50,6 +74,22 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
       <p className="mt-2 text-sm text-ink-light">
         Blancaa Institut — 16, rue des Capucins, 6700 Arlon
       </p>
+
+      {loyalty && (
+        <div className="card-frosted mt-8 rounded-2xl p-6">
+          <p className="font-display text-lg font-semibold text-ink">Votre carte de fidélité</p>
+          <p className="mt-1 text-sm text-ink-light">
+            Au bout de {loyalty.stampsRequired} visites : {loyalty.rewardLabel}. Gardez votre carte sur votre
+            téléphone et montrez-la au salon.
+          </p>
+          <Link
+            href={loyalty.cardPath}
+            className="mt-4 block rounded-full border border-ink/20 bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:bg-ink/5 sm:text-base"
+          >
+            Voir ma carte de fidélité
+          </Link>
+        </div>
+      )}
 
       <div className="card-frosted mt-8 rounded-2xl p-6">
         <p className="font-display text-lg font-semibold text-ink">En attendant votre rendez-vous</p>

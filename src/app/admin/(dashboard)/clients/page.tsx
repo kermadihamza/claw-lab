@@ -3,6 +3,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatDateShort, formatTime } from "@/lib/format";
 import type { BookingStatus } from "@prisma/client";
+import { cardProgress, findCardByContact, getCardView, getLoyaltyProgram } from "@/lib/loyalty";
+import { CreateCardForClientButton } from "@/components/admin/loyalty-controls";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +85,15 @@ export default async function ClientsPage({
   const selectedKey = searchParams.client?.trim().toLowerCase();
   const selected = selectedKey ? clients.find((c) => c.key === selectedKey) : null;
   const qParam = searchParams.q ? `&q=${encodeURIComponent(searchParams.q)}` : "";
+
+  const loyalty = selected
+    ? await (async () => {
+        const program = await getLoyaltyProgram();
+        const found = await findCardByContact({ email: selected.email, phone: selected.phone });
+        const card = found ? await getCardView({ id: found.id }) : null;
+        return { card, progress: card ? cardProgress(card, program) : null };
+      })()
+    : null;
 
   return (
     <div>
@@ -182,6 +193,26 @@ export default async function ClientsPage({
               <h2 className="font-display text-lg font-semibold">{selected.name}</h2>
               {selected.email && <p className="text-sm text-ink-light">{selected.email}</p>}
               {selected.phone && <p className="text-sm text-ink-light">{selected.phone}</p>}
+              <div className="mt-3 rounded-lg bg-ink/5 px-3 py-2 text-sm">
+                {loyalty?.card && loyalty.progress ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <span>
+                      Fidélité : {loyalty.progress.current}/{loyalty.progress.required} tampons
+                      {loyalty.progress.available.length > 0 && (
+                        <span className="font-semibold text-slate-700"> · récompense à utiliser</span>
+                      )}
+                    </span>
+                    <Link href={`/admin/fidelite/${loyalty.card.id}`} className="shrink-0 text-xs font-medium underline">
+                      Voir la carte
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-ink-light">Pas de carte de fidélité</span>
+                    <CreateCardForClientButton name={selected.name} email={selected.email} phone={selected.phone} />
+                  </div>
+                )}
+              </div>
               <ul className="mt-4 space-y-3 divide-y divide-ink/10 text-sm">
                 {selected.bookings.map((b) => (
                   <li key={b.id} className="pt-3 first:pt-0">

@@ -5,6 +5,7 @@ import {
   reviewRequestEmail,
   newBookingNotificationEmail,
   cancellationNotificationEmail,
+  loyaltyCardEmail,
 } from "@/lib/email-templates";
 import { buildBookingICS } from "@/lib/ics";
 
@@ -182,4 +183,26 @@ export async function sendCancellationNotification(params: {
 
   const { subject, text, html } = cancellationNotificationEmail(params);
   await t.sendMail({ from: fromAddress(), to: notifyTo, subject, text, html });
+}
+
+/** Envoie à la cliente le lien de sa carte de fidélité. Renvoie false si le SMTP n'est pas configuré. */
+export async function sendLoyaltyCardEmail(params: {
+  to: string;
+  clientName: string;
+  cardPath: string;
+  stampsCurrent: number;
+  stampsRequired: number;
+  rewardLabel: string;
+  rewardsAvailable: number;
+}): Promise<boolean> {
+  const t = getTransporter();
+  if (!t) {
+    console.warn("SMTP non configuré : lien de carte de fidélité non envoyé.");
+    return false;
+  }
+
+  const { to, ...templateParams } = params;
+  const { subject, text, html } = loyaltyCardEmail(templateParams);
+  await t.sendMail({ from: fromAddress(), replyTo: process.env.SMTP_USER, to, subject, text, html });
+  return true;
 }

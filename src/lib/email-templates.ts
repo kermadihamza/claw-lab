@@ -374,3 +374,106 @@ Ce créneau est de nouveau disponible.`;
 
   return { subject, text, html };
 }
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Lien vers la carte de fidélité numérique (demandé depuis /fidelite ou envoyé par l'admin). */
+export function loyaltyCardEmail(params: {
+  clientName: string;
+  cardPath: string;
+  stampsCurrent: number;
+  stampsRequired: number;
+  rewardLabel: string;
+  rewardsAvailable: number;
+}) {
+  const { stampsCurrent, stampsRequired, rewardsAvailable } = params;
+  const clientName = escapeHtml(params.clientName);
+  const rewardLabel = escapeHtml(params.rewardLabel);
+  const cardUrl = `${siteUrl()}${params.cardPath}`;
+  const logoUrl = `${siteUrl()}/logo_clawlab.png`;
+  const remaining = Math.max(0, stampsRequired - stampsCurrent);
+  const subject = "Votre carte de fidélité Claw lab";
+
+  const status =
+    rewardsAvailable > 0
+      ? `Vous avez une récompense à utiliser : ${params.rewardLabel}.`
+      : `${stampsCurrent} tampon${stampsCurrent > 1 ? "s" : ""} sur ${stampsRequired}. Encore ${remaining} visite${remaining > 1 ? "s" : ""} avant : ${params.rewardLabel}.`;
+
+  const text = `Bonjour ${params.clientName},
+
+Voici le lien de votre carte de fidélité Claw lab :
+${cardUrl}
+
+${status}
+
+Gardez-la sur votre téléphone : ouvrez le lien puis ajoutez la page à votre écran d'accueil. Au salon, montrez le QR code de la carte pour recevoir votre tampon.
+
+À bientôt !
+L'équipe Claw Lab`;
+
+  const html = `<!doctype html>
+<html lang="fr">
+  <body style="margin:0;padding:32px 16px;background-color:#faf7f0;font-family:Georgia,'Times New Roman',serif;color:#20242c;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;">
+      <tr>
+        <td style="text-align:center;padding-bottom:24px;">
+          <img src="${logoUrl}" alt="Claw lab" width="72" height="72" style="border-radius:9999px;display:inline-block;" />
+        </td>
+      </tr>
+      <tr>
+        <td style="text-align:center;">
+          <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#4c6a97;">
+            Carte de fidélité
+          </p>
+          <h1 style="margin:12px 0 0;font-size:28px;font-weight:700;color:#20242c;">Bonjour ${clientName}</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding-top:24px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#20242c;border-radius:20px;">
+            <tr>
+              <td style="padding:28px 24px;font-family:Arial,Helvetica,sans-serif;text-align:center;color:#f1ede1;">
+                <p style="margin:0;font-size:40px;font-weight:700;font-family:Georgia,'Times New Roman',serif;">${stampsCurrent}<span style="font-size:20px;color:#a9b0b9;"> / ${stampsRequired}</span></p>
+                <p style="margin:6px 0 0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a9b0b9;">tampons</p>
+                <p style="margin:18px 0 0;font-size:14px;line-height:1.6;">
+                  ${
+                    rewardsAvailable > 0
+                      ? `Vous avez une récompense à utiliser : <strong>${rewardLabel}</strong>.`
+                      : `Encore ${remaining} visite${remaining > 1 ? "s" : ""} avant : <strong>${rewardLabel}</strong>.`
+                  }
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding-top:24px;text-align:center;">
+          <a href="${cardUrl}" style="display:inline-block;background-color:#4c6a97;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;padding:16px 32px;border-radius:9999px;">
+            Ouvrir ma carte
+          </a>
+          <p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#454c5a;">
+            Ajoutez la page à votre écran d&apos;accueil pour la garder sous la main.
+            Au salon, montrez le QR code de la carte pour recevoir votre tampon.
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding-top:28px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#454c5a;">
+          <p style="margin:0;">À bientôt !</p>
+          <p style="margin:4px 0 0;">L&apos;équipe Claw Lab</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, text, html };
+}

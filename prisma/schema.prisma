@@ -104,6 +104,7 @@ model Booking {
   reviewRequestSentAt DateTime? @db.Timestamptz(3)
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   invoice       Invoice?
+  loyaltyStamp  LoyaltyStamp?
 
   @@index([startTime, endTime])
 }
@@ -172,4 +173,98 @@ model ExpenseInvoice {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([expenseId])
+}
+
+// ---------------------------------------------------------------------------
+// Fidélité : carte à tampons numérique
+// ---------------------------------------------------------------------------
+
+// Réglages du programme (une seule ligne, id = "singleton", créée à la volée).
+model LoyaltyProgram {
+  id                   String   @id @default("singleton")
+  active               Boolean  @default(true)
+  stampsRequired       Int      @default(10)
+  rewardLabel          String   @default("-20 % sur votre prochaine prestation")
+  // Les prestations « dépose seule » (Service.isRemovalService) ne donnent pas de tampon par défaut.
+  countRemovalServices Boolean   @default(false)
+  // Dernier message envoyé sur les cartes Wallet (affiché au dos, notifie l'écran verrouillé).
+  walletMessage        String?
+  walletMessageAt      DateTime? @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// Une carte par cliente, retrouvée par email (prioritaire) ou téléphone normalisés.
+model LoyaltyCard {
+  id              String          @id @default(cuid())
+  // Jeton secret de l'URL publique /fidelite/<token> : la carte n'est visible qu'avec ce lien.
+  token           String          @unique
+  // Code court lisible (ex. "K7P3QX"), affiché sur la carte pour la retrouver à la main.
+  code            String          @unique
+  clientName      String
+  clientEmail     String?
+  clientPhone     String?
+  emailNormalized String?         @unique
+  phoneNormalized String?
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+  // Change à chaque tampon / récompense : servira aux mises à jour Apple / Google Wallet.
+  updatedAt       DateTime        @updatedAt @db.Timestamptz(3)
+  // Jeton secret propre au pass Apple Wallet (en-tête « ApplePass » du web service Apple).
+  appleAuthToken  String?         @unique
+  stamps          LoyaltyStamp[]
+  rewards         LoyaltyReward[]
+  appleDevices    AppleWalletRegistration[]
+
+  @@index([phoneNormalized])
+}
+
+model LoyaltyStamp {
+  id        String         @id @default(cuid())
+  cardId    String
+  card      LoyaltyCard    @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  // Rendez-vous à l'origine du tampon (au plus un tampon par rendez-vous).
+  bookingId String?        @unique
+  booking   Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  note      String?
+  // Récompense dans laquelle ce tampon a été « consommé » (null = tampon en cours).
+  rewardId  String?
+  reward    LoyaltyReward? @relation(fields: [rewardId], references: [id], onDelete: SetNull)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([cardId, rewardId])
+  @@index([cardId, createdAt])
+}
+
+enum LoyaltyRewardStatus {
+  AVAILABLE
+  REDEEMED
+}
+
+model LoyaltyReward {
+  id         String              @id @default(cuid())
+  cardId     String
+  card       LoyaltyCard         @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  // Libellé figé au moment où la récompense est gagnée (indépendant des réglages ultérieurs).
+  label      String
+  stampsUsed Int
+  status     LoyaltyRewardStatus @default(AVAILABLE)
+  earnedAt   DateTime            @default(now()) @db.Timestamptz(3)
+  redeemedAt DateTime?           @db.Timestamptz(3)
+  stamps     LoyaltyStamp[]
+
+  @@index([cardId, status])
+  @@index([status, earnedAt])
+}
+
+// Un iPhone / Apple Watch qui a ajouté la carte dans Apple Wallet (web service Apple).
+model AppleWalletRegistration {
+  id              String      @id @default(cuid())
+  deviceLibraryId String
+  pushToken       String
+  cardId          String
+  card            LoyaltyCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([deviceLibraryId, cardId])
+  @@index([cardId])
 }

@@ -9,9 +9,10 @@ Stack : Next.js 14 (App Router, TypeScript), PostgreSQL + Prisma, NextAuth
 ## Structure
 
 - Site public : `/`, `/tarifs`, `/reserver` — tarifs et réservation par créneau,
-  alimentés depuis la base (modifiable depuis l'admin).
-- Admin (protégé) : `/admin` — dashboard, réservations, factures, dépenses,
-  paramètres.
+  alimentés depuis la base (modifiable depuis l'admin). `/fidelite` et
+  `/fidelite/<jeton>` : carte de fidélité numérique (voir plus bas).
+- Admin (protégé) : `/admin` — dashboard, réservations, clients, fidélité, factures,
+  dépenses, paramètres.
 
 ## Démarrage en local
 
@@ -43,6 +44,64 @@ le montant de cotisation ne sont pas connus, les factures indiquent automatiquem
 « TVA non applicable, franchise de taxe (art. 56bis CTVA) ». Une fois ces
 informations disponibles, renseignez-les dans **Admin → Paramètres** : elles
 apparaîtront alors sur les factures et l'alerte du dashboard disparaîtra.
+
+## Fidélité (carte à tampons numérique)
+
+Règles par défaut, modifiables dans **Admin, Fidélité** : 10 tampons, récompense
+« -20 % sur votre prochaine prestation ». Les tampons sont ajoutés à la main, un par
+jour et par cliente au plus (sauf confirmation « Ajouter quand même »). Les déposes
+seules ne donnent pas de tampon (réglage modifiable).
+
+- **Cliente** : sa carte est la page `/fidelite/<jeton>` (lien secret, non indexé),
+  à garder sur l'écran d'accueil du téléphone. Elle affiche les tampons, la
+  récompense à utiliser et un QR code à montrer au salon. Elle obtient le lien :
+  - en scannant le QR code affiché sur sa fiche dans l'admin ;
+  - sur la page de confirmation après une réservation en ligne (la carte est créée à
+    ce moment-là, avec 0 tampon) ;
+  - via `/fidelite` (« Retrouver ma carte ») : le lien lui est envoyé par email, jamais
+    affiché, pour qu'une autre personne ne puisse pas l'ouvrir.
+- **Admin** : `/admin/fidelite` (règles, recherche, récompenses à utiliser, création
+  de carte) et `/admin/fidelite/<id>` (tampon lié au rendez-vous du jour ou libre,
+  retrait d'un tampon, récompense marquée utilisée, QR, envoi du lien, nouveau lien,
+  coordonnées, suppression). Scanner le QR de la carte de la cliente ouvre directement
+  cette fiche. Dans **Réservations**, le bouton « Tampon fidélité » tamponne un
+  rendez-vous (et crée la carte au besoin) ; **Clients** affiche l'état de la carte.
+- Une cliente est reconnue par son email (prioritaire) puis par son téléphone.
+- Toutes les actions admin vérifient la session (`src/lib/admin-guard.ts`).
+
+Mise en production : la migration `20261212120000_add_loyalty_cards` ne fait que
+créer des tables (aucune table existante modifiée). Lancez `npx prisma migrate deploy`
+avec le `DATABASE_URL` de prod **avant** de déployer le code (le build Vercel ne
+migre pas : sans les tables, les pages Fidélité, Réservations et Clients échouent). Les réglages du programme sont
+créés automatiquement au premier affichage.
+
+### Apple Wallet
+
+Bouton « Ajouter à Apple Wallet » sur la carte (masqué sur Android et si Wallet
+n'est pas configuré). Le pass `.pkpass` est généré et signé à la demande
+(`src/lib/apple-wallet.ts`, bandeau des tampons dans `apple-wallet-strip.tsx`).
+Il se met à jour seul à chaque tampon : notification APNs (`src/lib/apns.ts`)
+puis web service Apple sous `/api/wallet/apple/v1/...` (HTTPS obligatoire, donc
+seulement en ligne). Dans l'admin, « Message sur les cartes Wallet » envoie un
+message au dos de toutes les cartes, avec notification.
+
+Variables d'environnement (Vercel) :
+
+- `APPLE_PASS_TYPE_ID` = `pass.be.clawlab.fidelite`
+- `APPLE_TEAM_ID` = Team ID du compte Apple Developer de Claw lab
+- `APPLE_PASS_CERT` : certificat du Pass Type ID (PEM)
+- `APPLE_PASS_KEY` : clé privée correspondante (PEM, **secrète**)
+- `APPLE_WWDR_CERT` : certificat intermédiaire Apple WWDR G4 (PEM)
+
+Les PEM peuvent être collés tels quels ou encodés en base64. Le certificat du
+pass expire le 12/01/2028 : le renouveler avant (nouveau CSR, même Pass Type ID).
+
+### Google Wallet (à venir)
+
+Compte émetteur (Issuer) dans la Google Pay & Wallet Console, validé par Google
+pour la production, et compte de service Google Cloud avec l'API Google Wallet.
+Le site créera une *LoyaltyClass* et un *LoyaltyObject* par carte, mis à jour
+depuis `pushWalletUpdate()` (`src/lib/wallet.ts`).
 
 ## Déploiement
 

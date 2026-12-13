@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/calendrier", label: "Calendrier" },
   { href: "/admin/reservations", label: "Réservations" },
   { href: "/admin/clients", label: "Clients" },
+  { href: "/admin/fidelite", label: "Fidélité" },
   { href: "/admin/factures", label: "Factures" },
   { href: "/admin/depenses", label: "Dépenses" },
   { href: "/admin/parametres", label: "Paramètres" },

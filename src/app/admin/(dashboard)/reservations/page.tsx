@@ -6,6 +6,9 @@ import { updateBookingStatus, deleteBlockedSlot } from "@/actions/booking";
 import { NewManualBookingForm } from "@/components/admin/new-manual-booking-form";
 import { BlockSlotForm } from "@/components/admin/block-slot-form";
 import { deposeLabel } from "@/lib/depose";
+import { getLoyaltyProgram, serviceEarnsStamp } from "@/lib/loyalty";
+import { stampBooking } from "@/actions/loyalty";
+import { LoyaltyActionButton } from "@/components/admin/loyalty-controls";
 import type { BookingStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -50,10 +53,10 @@ export default async function ReservationsPage({
   const dayStart = new Date(y, m - 1, d, 0, 0, 0);
   const dayEnd = new Date(y, m - 1, d + 1, 0, 0, 0);
 
-  const [bookings, blockedSlots, services] = await Promise.all([
+  const [bookings, blockedSlots, services, loyaltyProgram] = await Promise.all([
     prisma.booking.findMany({
       where: { startTime: { gte: dayStart, lt: dayEnd } },
-      include: { service: true },
+      include: { service: true, loyaltyStamp: { select: { cardId: true } } },
       orderBy: { startTime: "asc" },
     }),
     prisma.blockedSlot.findMany({
@@ -61,6 +64,7 @@ export default async function ReservationsPage({
       orderBy: { startTime: "asc" },
     }),
     prisma.service.findMany({ where: { active: true }, orderBy: [{ category: "asc" }, { sortOrder: "asc" }] }),
+    getLoyaltyProgram(),
   ]);
 
   return (
@@ -173,6 +177,25 @@ export default async function ReservationsPage({
                             Réactiver
                           </button>
                         </form>
+                      )}
+                      {b.loyaltyStamp ? (
+                        <Link
+                          href={`/admin/fidelite/${b.loyaltyStamp.cardId}`}
+                          className="text-xs font-medium text-slate-600 underline"
+                        >
+                          Tampon ajouté
+                        </Link>
+                      ) : (
+                        loyaltyProgram.active &&
+                        (b.status === "CONFIRMED" || b.status === "COMPLETED") &&
+                        serviceEarnsStamp(b.service, loyaltyProgram) &&
+                        (b.clientEmail || b.clientPhone) && (
+                          <LoyaltyActionButton
+                            action={stampBooking.bind(null, b.id)}
+                            label="Tampon fidélité"
+                            pendingLabel="Ajout..."
+                          />
+                        )
                       )}
                     </div>
                   );
