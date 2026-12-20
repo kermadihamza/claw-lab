@@ -100,9 +100,11 @@ function nextOpenDate(from: Date, openWeekdays: Set<number>): Date | null {
 export function BookingWizard({
   services,
   openWeekdays,
+  cadeau = null,
 }: {
   services: ServiceOption[];
   openWeekdays: number[];
+  cadeau?: string | null;
 }) {
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
@@ -490,6 +492,12 @@ export function BookingWizard({
                       rows={2}
                     />
                   </label>
+
+                  {cadeau && (
+                    <p className="rounded-xl bg-[#abc4e2]/40 px-4 py-3 text-sm font-semibold text-slate-800">
+                      {cadeau}
+                    </p>
+                  )}
 
                   {error && <p className="text-sm font-medium text-red-700">{error}</p>}
 

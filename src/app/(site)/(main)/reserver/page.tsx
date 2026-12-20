@@ -3,6 +3,8 @@ import { getOpenWeekdays } from "@/lib/slots";
 import { BookingWizard } from "@/components/booking-wizard";
 import type { ServiceCategory } from "@prisma/client";
 import type { Metadata } from "next";
+import { cadeauActif } from "@/lib/noel";
+import { CADEAUX, lireCadeau } from "@/lib/cadeau";
 
 export const metadata: Metadata = {
   title: "Réserver — Claw lab",
@@ -43,7 +45,11 @@ export default async function ReserverPage() {
         Choisissez votre prestation, puis un créneau disponible. Paiement au salon.
       </p>
 
-      <BookingWizard services={serialized} openWeekdays={openWeekdays} />
+      <BookingWizard
+        services={serialized}
+        openWeekdays={openWeekdays}
+        cadeau={cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne}.` : "Un cadeau de Noël surprise vous attend avec cette réservation.") : null}
+      />
     </div>
   );
 }

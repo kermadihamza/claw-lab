@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { InstagramIcon } from "@/components/instagram-icon";
+import { isNoel, NOEL_LOGO } from "@/lib/noel";
 
 export async function SiteFooter() {
   const settings = await prisma.settings.findUnique({ where: { id: "singleton" } });
@@ -12,10 +13,10 @@ export async function SiteFooter() {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <div className="flex items-center justify-between gap-4">
           <Image
-            src="/logo_clawlab.png"
+            src={isNoel() ? NOEL_LOGO : "/logo_clawlab.png"}
             alt="Claw lab"
-            width={2000}
-            height={2000}
+            width={1024}
+            height={1024}
             className="h-12 w-12 rounded-full shadow-md"
           />
           <a

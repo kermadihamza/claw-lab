@@ -50,8 +50,9 @@ export function bookingConfirmationEmail(params: {
   priceMax: number | string | null;
   address: string;
   deposeLabel?: string | null;
+  cadeauLigne?: string | null;
 }) {
-  const { bookingId, clientName, serviceName, startTime, endTime, priceMin, priceMax, address, deposeLabel } = params;
+  const { bookingId, clientName, serviceName, startTime, endTime, priceMin, priceMax, address, deposeLabel, cadeauLigne } = params;
   const logoUrl = `${siteUrl()}/logo_clawlab.png`;
 
   const priceLabel =
@@ -67,7 +68,7 @@ ${serviceName}
 ${formatDateLong(startTime)}
 ${formatTime(startTime)} - ${formatTime(endTime)}
 À régler au salon : ${priceLabel}
-${deposeLabel ? `${deposeLabel}\n` : ""}
+${cadeauLigne ? `${cadeauLigne}\n` : ""}${deposeLabel ? `${deposeLabel}\n` : ""}
 Blancaa Institut — ${address}
 Paiement au salon.
 
@@ -103,6 +104,7 @@ Besoin d'annuler ? C'est possible jusqu'à 24h avant votre rendez-vous : ${cance
                 <p style="margin:12px 0 0;text-transform:capitalize;">${formatDateLong(startTime)}</p>
                 <p style="margin:4px 0 0;">${formatTime(startTime)} - ${formatTime(endTime)}</p>
                 <p style="margin:16px 0 0;font-weight:700;">À régler au salon : ${priceLabel}</p>
+                ${cadeauLigne ? `<p style="margin:8px 0 0;font-weight:700;color:#3e567b;">${cadeauLigne}</p>` : ""}
                 ${deposeLabel ? `<p style="margin:8px 0 0;color:#4c6a97;">${deposeLabel}</p>` : ""}
               </td>
             </tr>

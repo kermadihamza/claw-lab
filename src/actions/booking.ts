@@ -1,5 +1,7 @@
 "use server";
 
+import { cadeauActif } from "@/lib/noel";
+import { CADEAUX, cadeauDeLaVisiteuse } from "@/lib/cadeau";
 import { addMinutes } from "date-fns";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -47,7 +49,11 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Formulaire invalide" };
   }
-  const { serviceId, startTime, clientName, clientPhone, clientEmail, notes } = parsed.data;
+  const { serviceId, startTime, clientName, clientPhone, clientEmail } = parsed.data;
+  // Avant le 25 décembre, le cadeau de Noël tiré au sort est inscrit en tête des remarques
+  // (visible dans l'admin, l'agenda et l'email du salon). Pas encore ouvert : il est tiré maintenant.
+  const cadeau = cadeauActif() ? CADEAUX[cadeauDeLaVisiteuse()] : null;
+  const notes = [cadeau?.note ?? "", parsed.data.notes ?? ""].filter(Boolean).join(" · ");
   const depose: DeposeChoice = parsed.data.depose;
 
   const service = await prisma.service.findUnique({ where: { id: serviceId } });
@@ -106,6 +112,7 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
       priceMax: service.priceMax as unknown as string | null,
       address,
       deposeLabel: deposeLabel(effectiveDepose),
+      cadeauLigne: cadeau?.ligne,
     });
   } catch (err) {
     console.error("Échec de l'envoi de l'email de confirmation:", err);

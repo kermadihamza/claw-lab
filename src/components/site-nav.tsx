@@ -11,7 +11,7 @@ const links = [
   { href: "/reserver", label: "Réserver" },
 ];
 
-export function SiteNav() {
+export function SiteNav({ logo = "/logo_clawlab.png" }: { logo?: string }) {
   const pathname = usePathname();
 
   return (
@@ -19,10 +19,10 @@ export function SiteNav() {
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
         <Link href="/" className="flex items-center">
           <Image
-            src="/logo_clawlab.png"
+            src={logo}
             alt="Claw lab"
-            width={2000}
-            height={2000}
+            width={1024}
+            height={1024}
             priority
             className="h-14 w-14 rounded-full shadow-md sm:h-16 sm:w-16"
           />

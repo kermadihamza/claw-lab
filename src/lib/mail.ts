@@ -53,6 +53,7 @@ export async function sendBookingConfirmationEmail(params: {
   priceMax: number | string | null;
   address: string;
   deposeLabel?: string | null;
+  cadeauLigne?: string | null;
 }) {
   const t = getTransporter();
   if (!t) {

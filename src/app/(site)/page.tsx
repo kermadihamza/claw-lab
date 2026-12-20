@@ -1,16 +1,33 @@
+import type { Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { InstagramIcon } from "@/components/instagram-icon";
+import { Snowfall } from "@/components/snowfall";
+import { isNoel, NOEL_BLEU, NOEL_LOGO_DETOURE } from "@/lib/noel";
+
+// Régénérée toutes les 10 minutes : le thème de Noël s'allume et s'éteint tout seul à ses dates.
+export const revalidate = 600;
+
+export function generateViewport(): Viewport {
+  return isNoel() ? { themeColor: NOEL_BLEU } : {};
+}
 
 export default function HomePage() {
+  const noel = isNoel();
+
   return (
     <div
       className="relative flex h-dvh flex-col items-center overflow-hidden px-6 text-center"
       style={{
         paddingTop: "max(2rem, env(safe-area-inset-top))",
         paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
+        ...(noel && {
+          background: `radial-gradient(ellipse 75% 50% at 50% 36%, rgba(255,255,255,0.32), rgba(255,255,255,0) 70%), ${NOEL_BLEU}`,
+        }),
       }}
     >
+      {noel && <Snowfall className="z-20" />}
+
       <a
         href="https://www.instagram.com/the_clawlab/"
         target="_blank"
@@ -25,21 +42,47 @@ export default function HomePage() {
         <InstagramIcon className="h-5 w-5 sm:h-7 sm:w-7 lg:h-8 lg:w-8" />
       </a>
 
-      <div className="relative flex flex-1 items-center justify-center">
-        <Image
-          src="/p.png"
-          alt="Claw lab"
-          width={545}
-          height={498}
-          priority
-          className="h-[40vh] max-h-[420px] w-auto animate-gentle-float lg:h-[46vh] lg:max-h-[520px]"
-        />
-      </div>
+      {noel ? (
+        <>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
+            <h1>
+              <Image
+                src={NOEL_LOGO_DETOURE}
+                alt="Claw lab"
+                width={1024}
+                height={1024}
+                priority
+                className="h-[42vh] max-h-[460px] w-auto animate-gentle-float lg:h-[50vh] lg:max-h-[560px]"
+              />
+            </h1>
+          </div>
 
-      <p className="relative text-xs uppercase tracking-[0.3em] text-slate-600 sm:text-sm lg:text-base">
-        Nail art à Arlon
-      </p>
-      <h1 className="relative mt-2 font-zoika text-5xl text-chrome sm:text-6xl lg:text-7xl">Claw lab</h1>
+          <p className="relative text-xs uppercase tracking-[0.3em] text-slate-800 sm:text-sm lg:text-base">
+            Nail art à Arlon
+          </p>
+          <p className="relative mt-2 whitespace-nowrap font-zoika text-4xl text-chrome sm:text-5xl lg:text-6xl">
+            Joyeuses fêtes
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="relative flex flex-1 items-center justify-center">
+            <Image
+              src="/p.png"
+              alt="Claw lab"
+              width={545}
+              height={498}
+              priority
+              className="h-[40vh] max-h-[420px] w-auto animate-gentle-float lg:h-[46vh] lg:max-h-[520px]"
+            />
+          </div>
+
+          <p className="relative text-xs uppercase tracking-[0.3em] text-slate-600 sm:text-sm lg:text-base">
+            Nail art à Arlon
+          </p>
+          <h1 className="relative mt-2 font-zoika text-5xl text-chrome sm:text-6xl lg:text-7xl">Claw lab</h1>
+        </>
+      )}
 
       <div className="relative mt-8 flex w-full max-w-xs flex-col gap-3 lg:max-w-sm">
         <Link
