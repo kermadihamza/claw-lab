@@ -1,9 +1,11 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 // Cadeau de Noël tiré au sort, une seule fois par visiteuse (cookie signé : impossible de relancer
 // le tirage ou de choisir son cadeau en modifiant le cookie).
 export type Cadeau = "moins10" | "moins5" | "huile";
+
+export const NOTE_PREFIXE = "Cadeau de Noël : ";
 
 export const CADEAUX: Record<Cadeau, { titre: string; sousTitre: string; note: string; ligne: string; badge: string }> = {
   moins10: {
@@ -32,8 +34,11 @@ export const CADEAUX: Record<Cadeau, { titre: string; sousTitre: string; note: s
 const ORDRE: Cadeau[] = ["moins10", "moins5", "huile"];
 const COOKIE = "clawlab-cadeau-noel";
 
+// Sans secret configuré, une clé aléatoire : le cookie ne survit pas à un redémarrage, mais reste infalsifiable.
+const SECRET = process.env.NEXTAUTH_SECRET || randomBytes(32).toString("hex");
+
 function signe(c: Cadeau) {
-  return createHmac("sha256", `${process.env.NEXTAUTH_SECRET ?? ""}:cadeau-noel-2026`).update(c).digest("base64url");
+  return createHmac("sha256", `${SECRET}:cadeau-noel-2026`).update(c).digest("base64url");
 }
 
 /** Le cadeau déjà tiré pour cette visiteuse, ou null. */
@@ -61,6 +66,11 @@ export function cadeauDeLaVisiteuse(): Cadeau {
     expires: new Date("2027-01-31T00:00:00+01:00"),
   });
   return c;
+}
+
+/** Retire de ce que la cliente tape toute mention qui imiterait un cadeau (« Cadeau de Noël : -10 % »). */
+export function nettoyerRemarques(s: string | null | undefined): string {
+  return (s ?? "").replace(/cadeau\s*de\s*no[eë]l\s*:?/gi, "").replace(/\s{2,}/g, " ").trim();
 }
 
 /** Retrouve le cadeau inscrit dans les remarques d'une réservation. */

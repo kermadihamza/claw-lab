@@ -6,6 +6,7 @@ import { InstagramIcon } from "@/components/instagram-icon";
 import { cardPublicPath, ensureCardForClient, getLoyaltyProgram } from "@/lib/loyalty";
 import type { Metadata } from "next";
 import { CADEAUX, cadeauDesNotes } from "@/lib/cadeau";
+import { cadeauActif } from "@/lib/noel";
 
 export const metadata: Metadata = {
   title: "Réservation confirmée — Claw lab",
@@ -61,7 +62,7 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
             À régler au salon : {formatEUR(booking.service.priceMin as unknown as string)}
             {booking.service.priceMax != null ? " et plus, selon complexité" : ""}
           </p>
-          {cadeauDesNotes(booking.notes) && (
+          {cadeauActif(booking.createdAt) && cadeauDesNotes(booking.notes) && (
             <p className="font-semibold text-slate-700">{CADEAUX[cadeauDesNotes(booking.notes)!].ligne}</p>
           )}
         </div>

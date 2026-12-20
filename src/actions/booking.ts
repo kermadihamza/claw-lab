@@ -1,7 +1,7 @@
 "use server";
 
-import { cadeauActif } from "@/lib/noel";
-import { CADEAUX, cadeauDeLaVisiteuse } from "@/lib/cadeau";
+import { cadeauActif, NOEL_DEBUT } from "@/lib/noel";
+import { CADEAUX, NOTE_PREFIXE, cadeauDeLaVisiteuse, cadeauDesNotes, nettoyerRemarques } from "@/lib/cadeau";
 import { addMinutes } from "date-fns";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -52,8 +52,21 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
   const { serviceId, startTime, clientName, clientPhone, clientEmail } = parsed.data;
   // Avant le 25 décembre, le cadeau de Noël tiré au sort est inscrit en tête des remarques
   // (visible dans l'admin, l'agenda et l'email du salon). Pas encore ouvert : il est tiré maintenant.
-  const cadeau = cadeauActif() ? CADEAUX[cadeauDeLaVisiteuse()] : null;
-  const notes = [cadeau?.note ?? "", parsed.data.notes ?? ""].filter(Boolean).join(" · ");
+  // Une cliente qui a déjà réservé avec un cadeau garde le même (même en changeant de navigateur).
+  let cadeau = null;
+  if (cadeauActif()) {
+    const precedente = await prisma.booking.findFirst({
+      where: { clientEmail: { equals: clientEmail, mode: "insensitive" }, createdAt: { gte: NOEL_DEBUT }, notes: { startsWith: NOTE_PREFIXE } },
+      orderBy: { createdAt: "asc" },
+      select: { notes: true },
+    });
+    cadeau = CADEAUX[cadeauDesNotes(precedente?.notes) ?? cadeauDeLaVisiteuse()];
+  }
+  // Ce que tape la cliente ne peut pas imiter un cadeau.
+  const remarque = nettoyerRemarques(parsed.data.notes);
+  const notes = cadeau
+    ? [cadeau.note, remarque && `Remarque de la cliente : ${remarque}`].filter(Boolean).join(" · ")
+    : remarque;
   const depose: DeposeChoice = parsed.data.depose;
 
   const service = await prisma.service.findUnique({ where: { id: serviceId } });
