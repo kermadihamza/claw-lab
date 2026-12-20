@@ -50,7 +50,8 @@ export function LoyaltyActionButton({
         return;
       }
       setCanForce(false);
-      if (result?.ok && result.rewardsEarned) setNotice("Récompense débloquée !");
+      if (result?.ok && result.rewardsEarned) setNotice(result.bonus ? "Double tampon ajouté. Récompense débloquée !" : "Récompense débloquée !");
+      else if (result?.ok && result.bonus) setNotice("Double tampon ajouté (réservation du 24 au 31 décembre).");
       else if (successMessage) setNotice(successMessage);
       router.refresh();
     });

@@ -1,6 +1,6 @@
 "use server";
 
-import { cadeauActif, NOEL_DEBUT } from "@/lib/noel";
+import { cadeauActif, doubleTamponActif, DOUBLE_LIGNE, NOEL_DEBUT } from "@/lib/noel";
 import { CADEAUX, NOTE_PREFIXE, cadeauDeLaVisiteuse, cadeauDesNotes, nettoyerRemarques } from "@/lib/cadeau";
 import { addMinutes } from "date-fns";
 import { redirect } from "next/navigation";
@@ -132,7 +132,7 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
       priceMax: service.priceMax as unknown as string | null,
       address,
       deposeLabel: deposeLabel(effectiveDepose),
-      cadeauLigne: cadeau?.ligne,
+      cadeauLigne: [cadeau?.ligne, doubleTamponActif() ? DOUBLE_LIGNE : null].filter(Boolean).join("\n") || null,
     });
   } catch (err) {
     console.error("Échec de l'envoi de l'email de confirmation:", err);

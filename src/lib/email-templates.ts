@@ -104,7 +104,7 @@ Besoin d'annuler ? C'est possible jusqu'à 24h avant votre rendez-vous : ${cance
                 <p style="margin:12px 0 0;text-transform:capitalize;">${formatDateLong(startTime)}</p>
                 <p style="margin:4px 0 0;">${formatTime(startTime)} - ${formatTime(endTime)}</p>
                 <p style="margin:16px 0 0;font-weight:700;">À régler au salon : ${priceLabel}</p>
-                ${cadeauLigne ? `<p style="margin:8px 0 0;font-weight:700;color:#3e567b;">${cadeauLigne}</p>` : ""}
+                ${cadeauLigne ? cadeauLigne.split("\n").map((l) => `<p style="margin:8px 0 0;font-weight:700;color:#3e567b;">${l}</p>`).join("") : ""}
                 ${deposeLabel ? `<p style="margin:8px 0 0;color:#4c6a97;">${deposeLabel}</p>` : ""}
               </td>
             </tr>

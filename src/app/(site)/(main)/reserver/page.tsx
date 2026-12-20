@@ -3,7 +3,7 @@ import { getOpenWeekdays } from "@/lib/slots";
 import { BookingWizard } from "@/components/booking-wizard";
 import type { ServiceCategory } from "@prisma/client";
 import type { Metadata } from "next";
-import { cadeauActif } from "@/lib/noel";
+import { cadeauActif, doubleTamponActif, DOUBLE_LIGNE } from "@/lib/noel";
 import { CADEAUX, lireCadeau } from "@/lib/cadeau";
 
 export const metadata: Metadata = {
@@ -48,7 +48,14 @@ export default async function ReserverPage() {
       <BookingWizard
         services={serialized}
         openWeekdays={openWeekdays}
-        cadeau={cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne} (un cadeau par cliente).` : "Un cadeau de Noël surprise vous attend avec cette réservation (un par cliente).") : null}
+        cadeau={
+          [
+            cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne} (un cadeau par cliente).` : "Un cadeau de Noël surprise vous attend avec cette réservation (un par cliente).") : null,
+            doubleTamponActif() ? DOUBLE_LIGNE : null,
+          ]
+            .filter(Boolean)
+            .join("\n") || null
+        }
       />
     </div>
   );

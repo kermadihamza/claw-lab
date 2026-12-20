@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
+import { doubleTamponActif } from "@/lib/noel";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { Prisma, type LoyaltyProgram } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -147,7 +148,7 @@ export function cardAdminPath(cardId: string) {
 // ---------------------------------------------------------------------------
 
 export type LoyaltyActionResult =
-  | { ok: true; rewardsEarned?: number }
+  | { ok: true; rewardsEarned?: number; bonus?: boolean }
   | { ok: false; error: string; code?: "ALREADY_TODAY" };
 
 function startOfTodayBrussels() {
@@ -205,6 +206,8 @@ export async function addStampToCard(
     return { ok: false, error: "Le programme de fidélité est en pause (à réactiver dans Fidélité)." };
   }
 
+  // Réservation faite pendant l'offre « double tampon » : un tampon bonus en plus.
+  let bonus = false;
   if (opts.bookingId) {
     const booking = await prisma.booking.findUnique({
       where: { id: opts.bookingId },
@@ -218,6 +221,7 @@ export async function addStampToCard(
     if (!serviceEarnsStamp(booking.service, program)) {
       return { ok: false, error: "Les déposes seules ne donnent pas de tampon." };
     }
+    bonus = doubleTamponActif(booking.createdAt);
   }
 
   try {
@@ -241,9 +245,14 @@ export async function addStampToCard(
       await tx.loyaltyStamp.create({
         data: { cardId, bookingId: opts.bookingId || null, note: opts.note?.trim() || null },
       });
+      if (bonus) {
+        await tx.loyaltyStamp.create({
+          data: { cardId, bookingId: null, note: "Double tampon (réservation du 24 au 31 décembre)" },
+        });
+      }
       const rewardsEarned = await settleCard(tx, cardId, program);
       await touchCard(tx, cardId);
-      return { ok: true, rewardsEarned };
+      return { ok: true, rewardsEarned, bonus };
     });
     if (result.ok) await pushWalletUpdate(cardId);
     return result;
