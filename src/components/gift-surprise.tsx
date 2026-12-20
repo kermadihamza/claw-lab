@@ -209,7 +209,7 @@ export function GiftSurprise() {
                   {resultat.sousTitre}
                 </p>
                 <p className="cadeau-suite relative mt-2 text-sm text-slate-800" style={{ animationDelay: "0.15s" }}>
-                  Pour toute réservation faite sur le site avant le 25 décembre. Votre cadeau vous attend au salon.
+                  Réservez en ligne jusqu’au 24 décembre à 23h59, pour un rendez-vous à la date de votre choix. Votre cadeau vous attend au salon.
                 </p>
                 <Link
                   href="/reserver"
