@@ -52,15 +52,22 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
   const { serviceId, startTime, clientName, clientPhone, clientEmail } = parsed.data;
   // Avant le 25 décembre, le cadeau de Noël tiré au sort est inscrit en tête des remarques
   // (visible dans l'admin, l'agenda et l'email du salon). Pas encore ouvert : il est tiré maintenant.
-  // Une cliente qui a déjà réservé avec un cadeau garde le même (même en changeant de navigateur).
+  // Un seul cadeau par cliente (même email, ou même téléphone) : s'il est déjà sur une réservation
+  // non annulée, cette réservation-ci n'en a pas. Si cette réservation a été annulée, le cadeau revient,
+  // et c'est le même qu'avant (même en changeant de navigateur).
   let cadeau = null;
   if (cadeauActif()) {
-    const precedente = await prisma.booking.findFirst({
-      where: { clientEmail: { equals: clientEmail, mode: "insensitive" }, createdAt: { gte: NOEL_DEBUT }, notes: { startsWith: NOTE_PREFIXE } },
+    const memeCliente = [
+      { clientEmail: { equals: clientEmail, mode: "insensitive" as const } },
+      ...(clientPhone ? [{ clientPhone }] : []),
+    ];
+    const avecCadeau = await prisma.booking.findMany({
+      where: { OR: memeCliente, createdAt: { gte: NOEL_DEBUT }, notes: { startsWith: NOTE_PREFIXE } },
       orderBy: { createdAt: "asc" },
-      select: { notes: true },
+      select: { notes: true, status: true },
     });
-    cadeau = CADEAUX[cadeauDesNotes(precedente?.notes) ?? cadeauDeLaVisiteuse()];
+    const dejaUtilise = avecCadeau.some((b) => b.status !== "CANCELLED");
+    if (!dejaUtilise) cadeau = CADEAUX[cadeauDesNotes(avecCadeau[0]?.notes) ?? cadeauDeLaVisiteuse()];
   }
   // Ce que tape la cliente ne peut pas imiter un cadeau.
   const remarque = nettoyerRemarques(parsed.data.notes);

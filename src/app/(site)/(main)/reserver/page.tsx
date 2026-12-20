@@ -48,7 +48,7 @@ export default async function ReserverPage() {
       <BookingWizard
         services={serialized}
         openWeekdays={openWeekdays}
-        cadeau={cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne}.` : "Un cadeau de Noël surprise vous attend avec cette réservation.") : null}
+        cadeau={cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne} (un cadeau par cliente).` : "Un cadeau de Noël surprise vous attend avec cette réservation (un par cliente).") : null}
       />
     </div>
   );
