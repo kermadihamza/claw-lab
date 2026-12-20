@@ -1,7 +1,7 @@
 // Thème de Noël du site public : logo au bonnet, neige sur l'accueil, neige posée sur les boutons chromés.
 // Il s'allume et s'éteint tout seul selon ces dates (heure de Bruxelles) : rien à redéployer pour le retirer.
-export const NOEL_DEBUT = new Date("2026-12-21T00:00:00+01:00");
-const DEBUT = NOEL_DEBUT; // lundi 21 décembre, minuit
+export const NOEL_DEBUT = new Date("2026-12-20T00:00:00+01:00");
+const DEBUT = NOEL_DEBUT; // avancé au dimanche 20 décembre à la demande de la cliente
 const FIN = new Date("2026-12-28T00:00:00+01:00"); // le 27 décembre inclus
 
 export function isNoel(now: Date = new Date()): boolean {
