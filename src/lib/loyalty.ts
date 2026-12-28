@@ -247,7 +247,7 @@ export async function addStampToCard(
       });
       if (bonus) {
         await tx.loyaltyStamp.create({
-          data: { cardId, bookingId: null, note: "Double tampon (réservation du 24 au 31 décembre)" },
+          data: { cardId, bookingId: null, note: "Double tampon (réservation du 24 décembre au 4 janvier)" },
         });
       }
       const rewardsEarned = await settleCard(tx, cardId, program);

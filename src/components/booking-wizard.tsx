@@ -494,7 +494,7 @@ export function BookingWizard({
                   </label>
 
                   {cadeau && (
-                    <p className="whitespace-pre-line rounded-xl bg-[#abc4e2]/40 px-4 py-3 text-sm font-semibold text-slate-800">
+                    <p className="whitespace-pre-line text-balance rounded-xl bg-chrome px-4 py-3 text-center text-base font-bold text-ink shadow">
                       {cadeau}
                     </p>
                   )}

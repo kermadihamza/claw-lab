@@ -65,8 +65,12 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
           {cadeauActif(booking.createdAt) && cadeauDesNotes(booking.notes) && (
             <p className="font-semibold text-slate-700">{CADEAUX[cadeauDesNotes(booking.notes)!].ligne}</p>
           )}
-          {doubleTamponActif(booking.createdAt) && <p className="font-semibold text-slate-700">{DOUBLE_LIGNE}</p>}
-        </div>
+          </div>
+        {doubleTamponActif(booking.createdAt) && (
+          <p className="mt-4 text-balance rounded-xl bg-chrome px-4 py-3 text-center text-base font-bold text-ink shadow">
+            {DOUBLE_LIGNE}
+          </p>
+        )}
         <div className="mt-6 border-t border-ink/10 pt-4 text-sm">
           <p className="font-medium">{booking.clientName}</p>
           <p>{booking.clientEmail}</p>

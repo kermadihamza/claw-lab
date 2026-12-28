@@ -23,10 +23,17 @@ export const NOEL_LOGO_DETOURE = "/noel/logo-noel-detoure.png";
 /** Bleu exact du fond du logo de Noël. */
 export const NOEL_BLEU = "#abc4e2";
 
-// Double tampon fidélité : toute réservation faite du 24 au 31 décembre (inclus) rapporte 2 tampons.
+// Accueil du nouvel an : fond bleu et confettis argentés. S'allume et s'éteint toute seule.
+export const NOUVEL_AN_DEBUT = new Date("2026-12-29T00:00:00+01:00");
+export const NOUVEL_AN_FIN = new Date("2027-01-05T00:00:00+01:00"); // le 4 janvier inclus
+export function isNouvelAn(now = new Date()) {
+  return now >= NOUVEL_AN_DEBUT && now < NOUVEL_AN_FIN;
+}
+
+// Double tampon fidélité : toute réservation faite du 24 décembre au 4 janvier (inclus) rapporte 2 tampons.
 export const DOUBLE_DEBUT = new Date("2026-12-24T00:00:00+01:00");
-export const DOUBLE_FIN = new Date("2027-01-01T00:00:00+01:00");
+export const DOUBLE_FIN = new Date("2027-01-05T00:00:00+01:00");
 export function doubleTamponActif(now = new Date()) {
   return now >= DOUBLE_DEBUT && now < DOUBLE_FIN;
 }
-export const DOUBLE_LIGNE = "Double tampon fidélité : ce rendez-vous vous rapportera 2 tampons.";
+export const DOUBLE_LIGNE = "Double tampon fidélité\u00a0: ce rendez-vous vous rapportera 2 tampons.";
