@@ -24,7 +24,7 @@ export const NOEL_LOGO_DETOURE = "/noel/logo-noel-detoure.png";
 export const NOEL_BLEU = "#abc4e2";
 
 // Accueil du nouvel an : fond bleu et confettis argentés. S'allume et s'éteint toute seule.
-export const NOUVEL_AN_DEBUT = new Date("2026-12-29T00:00:00+01:00");
+export const NOUVEL_AN_DEBUT = new Date("2026-12-28T00:00:00+01:00");
 export const NOUVEL_AN_FIN = new Date("2027-01-05T00:00:00+01:00"); // le 4 janvier inclus
 export function isNouvelAn(now = new Date()) {
   return now >= NOUVEL_AN_DEBUT && now < NOUVEL_AN_FIN;
