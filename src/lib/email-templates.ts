@@ -1,3 +1,4 @@
+import { TAMPON_PREVU_LABELS, type TamponPrevu } from "@/lib/loyalty";
 import { formatDateLong, formatEUR, formatTime } from "@/lib/format";
 
 /** Toujours le vrai domaine public, même si l'action est déclenchée depuis un serveur local en dev. */
@@ -271,17 +272,20 @@ export function newBookingNotificationEmail(params: {
   startTime: Date;
   endTime: Date;
   notes: string | null;
+  tampon: TamponPrevu;
   deposeLabel?: string | null;
 }) {
-  const { bookingId, clientName, clientEmail, clientPhone, serviceName, startTime, endTime, notes, deposeLabel } = params;
-  const subject = `Nouvelle réservation — ${clientName}`;
+  const { bookingId, clientName, clientEmail, clientPhone, serviceName, startTime, endTime, notes, deposeLabel, tampon } = params;
+  const subject = `Nouvelle réservation — ${clientName}${tampon === "double" ? " (double tampon)" : ""}`;
+  const fidelite = `Fidélité : ${TAMPON_PREVU_LABELS[tampon].toLowerCase()}`;
 
   const text = `Nouvelle réservation reçue.
 
 ${serviceName}
 ${formatDateLong(startTime)}
 ${formatTime(startTime)} - ${formatTime(endTime)}
-${deposeLabel ? `${deposeLabel}\n` : ""}
+${deposeLabel ? `${deposeLabel}\n` : ""}${fidelite}
+
 Client : ${clientName}
 Email : ${clientEmail}
 Téléphone : ${clientPhone ?? "non renseigné"}
@@ -309,6 +313,7 @@ Ajouter au calendrier : ${calendarUrl(bookingId)}`;
                 <p style="margin:0;text-transform:capitalize;">${formatDateLong(startTime)}</p>
                 <p style="margin:4px 0 0;">${formatTime(startTime)} - ${formatTime(endTime)}</p>
                 ${deposeLabel ? `<p style="margin:8px 0 0;font-weight:700;color:#4c6a97;">${deposeLabel}</p>` : ""}
+                <p style="margin:12px 0 0;"><span style="display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;${tampon === "double" ? "background-color:#20242c;color:#faf7f0;" : "background-color:#eef0f1;color:#20242c;"}">${fidelite}</span></p>
                 <hr style="margin:16px 0;border:none;border-top:1px solid rgba(32,36,44,0.1);" />
                 <p style="margin:0;font-weight:700;">${clientName}</p>
                 <p style="margin:4px 0 0;">${clientEmail}</p>

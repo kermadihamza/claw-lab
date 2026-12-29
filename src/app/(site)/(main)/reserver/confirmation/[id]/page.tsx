@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatDateLong, formatTime, formatEUR } from "@/lib/format";
 import { InstagramIcon } from "@/components/instagram-icon";
-import { cardPublicPath, ensureCardForClient, getLoyaltyProgram } from "@/lib/loyalty";
+import { cardPublicPath, ensureCardForClient, getLoyaltyProgram, tamponPrevu } from "@/lib/loyalty";
 import type { Metadata } from "next";
 import { CADEAUX, cadeauDesNotes } from "@/lib/cadeau";
-import { cadeauActif, doubleTamponActif, DOUBLE_LIGNE } from "@/lib/noel";
+import { cadeauActif, DOUBLE_LIGNE } from "@/lib/noel";
 
 export const metadata: Metadata = {
   title: "Réservation confirmée — Claw lab",
@@ -19,6 +19,7 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
   });
 
   if (!booking) notFound();
+  const double = tamponPrevu(booking.createdAt, booking.service, await getLoyaltyProgram()) === "double";
 
   // Carte de fidélité créée (0 tampon) dès la réservation, pour donner son lien tout de suite.
   // Jamais bloquant : en cas d'erreur, la confirmation s'affiche simplement sans le bloc fidélité.
@@ -66,7 +67,7 @@ export default async function ConfirmationPage({ params }: { params: { id: strin
             <p className="font-semibold text-slate-700">{CADEAUX[cadeauDesNotes(booking.notes)!].ligne}</p>
           )}
           </div>
-        {doubleTamponActif(booking.createdAt) && (
+        {double && (
           <p className="mt-4 text-balance rounded-xl bg-chrome px-4 py-3 text-center text-base font-bold text-ink shadow">
             {DOUBLE_LIGNE}
           </p>

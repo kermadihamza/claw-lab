@@ -1,3 +1,4 @@
+import type { TamponPrevu } from "@/lib/loyalty";
 import nodemailer from "nodemailer";
 import {
   bookingConfirmationEmail,
@@ -138,6 +139,7 @@ export async function sendNewBookingNotification(params: {
   startTime: Date;
   endTime: Date;
   notes: string | null;
+  tampon: TamponPrevu;
   address: string;
   deposeLabel?: string | null;
 }) {

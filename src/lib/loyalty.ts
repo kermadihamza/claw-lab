@@ -31,6 +31,24 @@ export function serviceEarnsStamp(service: { isRemovalService: boolean }, progra
   return !service.isRemovalService || program.countRemovalServices;
 }
 
+export type TamponPrevu = "double" | "simple" | "aucun";
+
+/** Ce que rapporte un rendez-vous : c'est la date à laquelle il a été réservé qui compte, pas la date du rendez-vous. */
+export function tamponPrevu(
+  reserveLe: Date,
+  service: { isRemovalService: boolean },
+  program: LoyaltyProgram
+): TamponPrevu {
+  if (!program.active || !serviceEarnsStamp(service, program)) return "aucun";
+  return doubleTamponActif(reserveLe) ? "double" : "simple";
+}
+
+export const TAMPON_PREVU_LABELS: Record<TamponPrevu, string> = {
+  double: "Double tampon",
+  simple: "Tampon simple",
+  aucun: "Pas de tampon",
+};
+
 // ---------------------------------------------------------------------------
 // Identité de la cliente
 // ---------------------------------------------------------------------------
@@ -196,10 +214,11 @@ async function touchCard(tx: Prisma.TransactionClient, cardId: string) {
 /**
  * Ajoute un tampon. Règles : programme actif, un seul tampon par rendez-vous, pas de tampon
  * pour une dépose seule (sauf réglage contraire), un tampon par jour et par carte sauf `force`.
+ * `simple` : un seul tampon, même si la réservation donne droit au double.
  */
 export async function addStampToCard(
   cardId: string,
-  opts: { bookingId?: string | null; note?: string | null; force?: boolean } = {}
+  opts: { bookingId?: string | null; note?: string | null; force?: boolean; simple?: boolean } = {}
 ): Promise<LoyaltyActionResult> {
   const program = await getLoyaltyProgram();
   if (!program.active) {
@@ -221,7 +240,7 @@ export async function addStampToCard(
     if (!serviceEarnsStamp(booking.service, program)) {
       return { ok: false, error: "Les déposes seules ne donnent pas de tampon." };
     }
-    bonus = doubleTamponActif(booking.createdAt);
+    bonus = !opts.simple && tamponPrevu(booking.createdAt, booking.service, program) === "double";
   }
 
   try {

@@ -12,7 +12,7 @@ import {
   getLoyaltyProgram,
   normalizeEmail,
   normalizePhone,
-  serviceEarnsStamp,
+  tamponPrevu,
 } from "@/lib/loyalty";
 import {
   deleteLoyaltyCard,
@@ -22,6 +22,7 @@ import {
   setRewardRedeemedAction,
   stampCard,
 } from "@/actions/loyalty";
+import { TamponBadge } from "@/components/admin/tampon-badge";
 import { StampGrid } from "@/components/loyalty/stamp-grid";
 import { QrCode } from "@/components/loyalty/qr-code";
 import { CardContactForm, CopyLinkButton, LoyaltyActionButton } from "@/components/admin/loyalty-controls";
@@ -91,23 +92,42 @@ export default async function LoyaltyCardAdminPage({ params }: { params: { cardI
 
             <div className="mt-6 space-y-3 border-t border-ink/10 pt-4">
               {todaysBookings.map((b) => {
-                const eligible = serviceEarnsStamp(b.service, program);
+                const tampon = tamponPrevu(b.createdAt, b.service, program);
                 return (
                   <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <p>
-                      Aujourd&apos;hui {formatTime(b.startTime)} · {b.service.name}
-                    </p>
+                    <div>
+                      <p>
+                        Aujourd&apos;hui {formatTime(b.startTime)} · {b.service.name}
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-2">
+                        <TamponBadge tampon={tampon} />
+                        <span className="text-xs text-ink-light">Réservé le {formatDateShort(b.createdAt)}</span>
+                      </p>
+                    </div>
                     {b.loyaltyStamp ? (
                       <span className="text-xs font-medium text-green-700">Tampon déjà ajouté</span>
-                    ) : !eligible ? (
-                      <span className="text-xs text-ink-light">Dépose seule : pas de tampon</span>
+                    ) : tampon === "aucun" ? (
+                      <span className="text-xs text-ink-light">
+                        {program.active ? "Dépose seule : pas de tampon" : "Programme en pause"}
+                      </span>
                     ) : (
-                      <LoyaltyActionButton
-                        action={stampCard.bind(null, card.id, b.id)}
-                        label="Tamponner ce rendez-vous"
-                        pendingLabel="Ajout..."
-                        variant="primary"
-                      />
+                      <div className="flex flex-wrap items-start gap-2">
+                        {tampon === "double" && (
+                          <LoyaltyActionButton
+                            action={stampCard.bind(null, card.id, b.id, false)}
+                            label="Double tampon"
+                            pendingLabel="Ajout..."
+                            variant="primary"
+                          />
+                        )}
+                        <LoyaltyActionButton
+                          action={stampCard.bind(null, card.id, b.id, true)}
+                          label="Tampon simple"
+                          pendingLabel="Ajout..."
+                          successMessage="Tampon simple ajouté."
+                          variant={tampon === "double" ? "secondary" : "primary"}
+                        />
+                      </div>
                     )}
                   </div>
                 );
@@ -117,8 +137,8 @@ export default async function LoyaltyCardAdminPage({ params }: { params: { cardI
                   {todaysBookings.length > 0 ? "Ou un tampon sans rendez-vous lié" : "Aucun rendez-vous aujourd'hui pour cette cliente"}
                 </p>
                 <LoyaltyActionButton
-                  action={stampCard.bind(null, card.id, null)}
-                  label="Ajouter un tampon"
+                  action={stampCard.bind(null, card.id, null, true)}
+                  label="Ajouter un tampon simple"
                   pendingLabel="Ajout..."
                   variant={todaysBookings.length > 0 ? "secondary" : "primary"}
                 />

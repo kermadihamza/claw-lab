@@ -13,6 +13,7 @@ type ServiceOption = {
   priceMax: number | null;
   durationMinutes: number;
   isRemovalService: boolean;
+  doubleTampon: boolean;
 };
 
 type Slot = { startTime: string; endTime: string; label: string };
@@ -101,10 +102,12 @@ export function BookingWizard({
   services,
   openWeekdays,
   cadeau = null,
+  doubleLigne,
 }: {
   services: ServiceOption[];
   openWeekdays: number[];
   cadeau?: string | null;
+  doubleLigne: string;
 }) {
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
@@ -493,9 +496,9 @@ export function BookingWizard({
                     />
                   </label>
 
-                  {cadeau && (
+                  {(cadeau || selectedService.doubleTampon) && (
                     <p className="whitespace-pre-line text-balance rounded-xl bg-chrome px-4 py-3 text-center text-base font-bold text-ink shadow">
-                      {cadeau}
+                      {[cadeau, selectedService.doubleTampon && doubleLigne].filter(Boolean).join("\n")}
                     </p>
                   )}
 

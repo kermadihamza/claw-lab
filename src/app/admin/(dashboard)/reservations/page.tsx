@@ -1,13 +1,14 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatDateLong, formatTime } from "@/lib/format";
+import { formatDateLong, formatDateShort, formatTime } from "@/lib/format";
 import { updateBookingStatus, deleteBlockedSlot } from "@/actions/booking";
 import { NewManualBookingForm } from "@/components/admin/new-manual-booking-form";
 import { BlockSlotForm } from "@/components/admin/block-slot-form";
 import { deposeLabel } from "@/lib/depose";
-import { getLoyaltyProgram, serviceEarnsStamp } from "@/lib/loyalty";
+import { getLoyaltyProgram, tamponPrevu } from "@/lib/loyalty";
 import { stampBooking } from "@/actions/loyalty";
+import { TamponBadge } from "@/components/admin/tampon-badge";
 import { LoyaltyActionButton } from "@/components/admin/loyalty-controls";
 import type { BookingStatus } from "@prisma/client";
 
@@ -119,6 +120,7 @@ export default async function ReservationsPage({
                   </tr>
                 )}
                 {bookings.map((b) => {
+                  const tampon = tamponPrevu(b.createdAt, b.service, loyaltyProgram);
                   const clientInfo = (
                     <>
                       <Link href={`/admin/clients?client=${encodeURIComponent(b.clientEmail || b.clientPhone || b.clientName)}`} className="font-medium hover:underline">
@@ -138,6 +140,12 @@ export default async function ReservationsPage({
                           }`}
                         >
                           {deposeLabel(b.deposeType)}
+                        </p>
+                      )}
+                      {loyaltyProgram.active && (
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <TamponBadge tampon={tampon} />
+                          <span className="text-xs text-ink-light">Réservé le {formatDateShort(b.createdAt)}</span>
                         </p>
                       )}
                     </>
@@ -186,15 +194,24 @@ export default async function ReservationsPage({
                           Tampon ajouté
                         </Link>
                       ) : (
-                        loyaltyProgram.active &&
                         (b.status === "CONFIRMED" || b.status === "COMPLETED") &&
-                        serviceEarnsStamp(b.service, loyaltyProgram) &&
+                        tampon !== "aucun" &&
                         (b.clientEmail || b.clientPhone) && (
-                          <LoyaltyActionButton
-                            action={stampBooking.bind(null, b.id)}
-                            label="Tampon fidélité"
-                            pendingLabel="Ajout..."
-                          />
+                          <>
+                            {tampon === "double" && (
+                              <LoyaltyActionButton
+                                action={stampBooking.bind(null, b.id, false)}
+                                label="Ajouter double tampon"
+                                pendingLabel="Ajout..."
+                              />
+                            )}
+                            <LoyaltyActionButton
+                              action={stampBooking.bind(null, b.id, true)}
+                              label="Ajouter tampon simple"
+                              pendingLabel="Ajout..."
+                              successMessage="Tampon simple ajouté."
+                            />
+                          </>
                         )
                       )}
                     </div>

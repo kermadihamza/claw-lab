@@ -200,15 +200,20 @@ export async function emailCardLink(cardId: string): Promise<LoyaltyActionResult
 // ---------------------------------------------------------------------------
 
 /** Tampon depuis la fiche carte : lié au rendez-vous du jour si `bookingId`, sinon tampon libre. */
-export async function stampCard(cardId: string, bookingId: string | null, force = false): Promise<LoyaltyActionResult> {
+export async function stampCard(
+  cardId: string,
+  bookingId: string | null,
+  simple = false,
+  force = false
+): Promise<LoyaltyActionResult> {
   await requireAdmin();
-  const result = await addStampToCard(cardId, { bookingId, force });
+  const result = await addStampToCard(cardId, { bookingId, simple, force });
   if (result.ok) revalidateLoyalty(cardId);
   return result;
 }
 
 /** Bouton « Tampon » d'un rendez-vous : retrouve ou crée la carte de la cliente, puis tamponne. */
-export async function stampBooking(bookingId: string, force = false): Promise<LoyaltyActionResult> {
+export async function stampBooking(bookingId: string, simple = false, force = false): Promise<LoyaltyActionResult> {
   await requireAdmin();
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking) return { ok: false, error: "Rendez-vous introuvable." };
@@ -221,7 +226,7 @@ export async function stampBooking(bookingId: string, force = false): Promise<Lo
     email: booking.clientEmail,
     phone: booking.clientPhone,
   });
-  const result = await addStampToCard(card.id, { bookingId, force });
+  const result = await addStampToCard(card.id, { bookingId, simple, force });
   if (result.ok) revalidateLoyalty(card.id);
   return result;
 }

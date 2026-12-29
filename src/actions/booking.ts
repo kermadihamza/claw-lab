@@ -1,6 +1,7 @@
 "use server";
 
-import { cadeauActif, doubleTamponActif, DOUBLE_LIGNE, NOEL_DEBUT } from "@/lib/noel";
+import { cadeauActif, DOUBLE_LIGNE, NOEL_DEBUT } from "@/lib/noel";
+import { getLoyaltyProgram, tamponPrevu, TAMPON_PREVU_LABELS, type TamponPrevu } from "@/lib/loyalty";
 import { CADEAUX, NOTE_PREFIXE, cadeauDeLaVisiteuse, cadeauDesNotes, nettoyerRemarques } from "@/lib/cadeau";
 import { addMinutes } from "date-fns";
 import { redirect } from "next/navigation";
@@ -29,12 +30,14 @@ function calendarEventDescription(params: {
   clientEmail?: string | null;
   notes?: string | null;
   depose?: DeposeChoice;
+  tampon: TamponPrevu;
 }) {
   const lines = [`Cliente : ${params.clientName}`];
   if (params.clientPhone) lines.push(`Téléphone : ${params.clientPhone}`);
   if (params.clientEmail) lines.push(`Email : ${params.clientEmail}`);
   const depLabel = params.depose ? deposeLabel(params.depose) : null;
   if (depLabel) lines.push(depLabel);
+  lines.push(`Fidélité : ${TAMPON_PREVU_LABELS[params.tampon].toLowerCase()}`);
   if (params.notes) lines.push(`Notes : ${params.notes}`);
   return lines.join("\n");
 }
@@ -106,12 +109,13 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
     },
   });
 
+  const tampon = tamponPrevu(booking.createdAt, service, await getLoyaltyProgram());
   const settings = await prisma.settings.findUnique({ where: { id: "singleton" } });
   const address = settings?.address ?? "16, rue des Capucins, 6700 Arlon";
 
   const googleEventId = await createCalendarEventForBooking({
     summary: `${service.name} — ${clientName}`,
-    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose }),
+    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose, tampon }),
     location: address,
     start,
     end,
@@ -132,7 +136,7 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
       priceMax: service.priceMax as unknown as string | null,
       address,
       deposeLabel: deposeLabel(effectiveDepose),
-      cadeauLigne: [cadeau?.ligne, doubleTamponActif() ? DOUBLE_LIGNE : null].filter(Boolean).join("\n") || null,
+      cadeauLigne: [cadeau?.ligne, tampon === "double" ? DOUBLE_LIGNE : null].filter(Boolean).join("\n") || null,
     });
   } catch (err) {
     console.error("Échec de l'envoi de l'email de confirmation:", err);
@@ -148,6 +152,7 @@ export async function createBooking(input: unknown): Promise<BookingFormState> {
       startTime: start,
       endTime: end,
       notes: notes || null,
+      tampon,
       address,
       deposeLabel: deposeLabel(effectiveDepose),
     });
@@ -197,12 +202,13 @@ export async function createManualBooking(input: unknown): Promise<BookingFormSt
     include: { service: true },
   });
 
+  const tampon = tamponPrevu(booking.createdAt, service, await getLoyaltyProgram());
   const settings = await prisma.settings.findUnique({ where: { id: "singleton" } });
   const address = settings?.address ?? "16, rue des Capucins, 6700 Arlon";
 
   const googleEventId = await createCalendarEventForBooking({
     summary: `${booking.service.name} — ${clientName}`,
-    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose }),
+    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose, tampon }),
     location: address,
     start,
     end,
@@ -272,11 +278,12 @@ export async function updateBooking(bookingId: string, input: unknown): Promise<
     },
   });
 
+  const tampon = tamponPrevu(existing.createdAt, service, await getLoyaltyProgram());
   const settings = await prisma.settings.findUnique({ where: { id: "singleton" } });
   const address = settings?.address ?? "16, rue des Capucins, 6700 Arlon";
   const calendarParams = {
     summary: `${service.name} — ${clientName}`,
-    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose }),
+    description: calendarEventDescription({ clientName, clientPhone, clientEmail, notes, depose: effectiveDepose, tampon }),
     location: address,
     start,
     end,

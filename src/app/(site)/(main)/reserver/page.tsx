@@ -3,7 +3,8 @@ import { getOpenWeekdays } from "@/lib/slots";
 import { BookingWizard } from "@/components/booking-wizard";
 import type { ServiceCategory } from "@prisma/client";
 import type { Metadata } from "next";
-import { cadeauActif, doubleTamponActif, DOUBLE_LIGNE } from "@/lib/noel";
+import { cadeauActif, DOUBLE_LIGNE } from "@/lib/noel";
+import { getLoyaltyProgram, tamponPrevu } from "@/lib/loyalty";
 import { CADEAUX, lireCadeau } from "@/lib/cadeau";
 
 export const metadata: Metadata = {
@@ -19,12 +20,13 @@ const CATEGORY_LABELS: Record<ServiceCategory, string> = {
 };
 
 export default async function ReserverPage() {
-  const [services, openWeekdays] = await Promise.all([
+  const [services, openWeekdays, program] = await Promise.all([
     prisma.service.findMany({
       where: { active: true },
       orderBy: [{ category: "asc" }, { sortOrder: "asc" }],
     }),
     getOpenWeekdays(),
+    getLoyaltyProgram(),
   ]);
 
   const serialized = services.map((s) => ({
@@ -36,6 +38,8 @@ export default async function ReserverPage() {
     priceMax: s.priceMax != null ? Number(s.priceMax) : null,
     durationMinutes: s.durationMinutes,
     isRemovalService: s.isRemovalService,
+    // une dépose seule ne rapporte pas de tampon : on ne promet rien
+    doubleTampon: tamponPrevu(new Date(), s, program) === "double",
   }));
 
   return (
@@ -49,13 +53,13 @@ export default async function ReserverPage() {
         services={serialized}
         openWeekdays={openWeekdays}
         cadeau={
-          [
-            cadeauActif() ? (lireCadeau() ? `${CADEAUX[lireCadeau()!].ligne} (un cadeau par cliente).` : "Un cadeau de Noël surprise vous attend avec cette réservation (un par cliente).") : null,
-            doubleTamponActif() ? DOUBLE_LIGNE : null,
-          ]
-            .filter(Boolean)
-            .join("\n") || null
+          cadeauActif()
+            ? lireCadeau()
+              ? `${CADEAUX[lireCadeau()!].ligne} (un cadeau par cliente).`
+              : "Un cadeau de Noël surprise vous attend avec cette réservation (un par cliente)."
+            : null
         }
+        doubleLigne={DOUBLE_LIGNE}
       />
     </div>
   );
